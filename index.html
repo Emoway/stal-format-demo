@@ -97,13 +97,29 @@ h2,.brand{font-weight:650}
 h3,.catalog-cover strong{font-weight:600}
 .button,.link,.catalog .product-body button.button,.catalog .product-body button.link{font-weight:550}
 @media(max-width:720px){.hero h1{font-size:clamp(3rem,10vw,4.7rem)}}
+
+.header-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.quote-header,.quote-mobile{gap:9px}
+.quote-header{background:#fff;border:1px solid #d5d6d3;color:#171c20}
+[data-quote-count]{background:#e8e9e7;padding:3px 7px;border-radius:4px;white-space:nowrap;font-size:.83em}
+.quote-mobile{display:none}
+@media(min-width:961px){
+ header{position:sticky;top:0;z-index:5;background:var(--paper)}
+ main [id],footer[id]{scroll-margin-top:82px}
+}
+@media(max-width:960px){
+ .quote-header{display:none}
+ .quote-mobile:not([hidden]){display:flex;position:fixed;z-index:6;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));background:#171d23;color:white;border:1px solid #50565b;box-shadow:0 6px 22px #0005}
+ .quote-mobile [data-quote-count]{background:#ff632d;color:#151515}
+ body:has(.quote-mobile:not([hidden])){padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+}
 </style>
 
 
 
 </head>
 <body>
-<header><div class="wrap bar"><a class="brand" href="#">STAL <b>/</b> FORMAT</a><nav aria-label="Menu główne"><a href="#katalog">Katalog stali</a><a href="#ciecie">Cięcie na wymiar</a><a href="#kontakt">Kontakt i dojazd</a></nav><a class="button orange" id="panel-link" href="#partner">Mój panel</a></div></header>
+<header><div class="wrap bar"><a class="brand" href="#">STAL <b>/</b> FORMAT</a><nav aria-label="Menu główne"><a href="#katalog">Katalog stali</a><a href="#ciecie">Cięcie na wymiar</a><a href="#kontakt">Kontakt i dojazd</a></nav><div class="header-actions"><a class="button quote-header" href="#wycena" data-quote-link>Lista do wyceny <span data-quote-count>0 pozycji</span></a><a class="button orange" id="panel-link" href="#partner">Mój panel</a></div></div></header>
 <main>
 <section class="hero"><div class="wrap hero-content">
 <div class="hero-copy"><h1>Stal na Twoje<br>zlecenie</h1>
@@ -137,7 +153,7 @@ h3,.catalog-cover strong{font-weight:600}
 <p>Odczyt CSV i TXT · podgląd odczytu AI</p>
 <input id="source" type="file" accept=".csv,.txt,.xlsx,.xls,.pdf,image/*">
 <button type="button" class="link" id="example">Wczytaj przykładową listę</button><button type="button" class="link" id="ai-preview">Pokaż przykład odczytu AI</button>
-<details class="paste-list"><summary>Wklej listę z e-maila</summary><label for="pasted">Materiał, wymiar, ilość (oddzielone średnikami)</label><textarea id="pasted" rows="4" placeholder="Profil 60 × 40 × 3; 1800 mm; 12"></textarea><button type="button" class="link" id="parse-pasted">Wczytaj wklejoną listę</button></details><p id="status" role="status">Wyświetlamy przykładową listę materiałów.</p>
+<details class="paste-list"><summary>Wklej listę z e-maila</summary><label for="pasted">Materiał, wymiar, ilość (oddzielone średnikami)</label><textarea id="pasted" rows="4" placeholder="Profil 60 × 40 × 3; 1800 mm; 12"></textarea><button type="button" class="link" id="parse-pasted">Wczytaj wklejoną listę</button></details><p id="status" role="status">Dodaj produkt z katalogu lub wczytaj przykładową listę.</p>
 </div>
 <div class="sheet">
 <h3>Sprawdź pozycje</h3>
@@ -163,11 +179,21 @@ h3,.catalog-cover strong{font-weight:600}
 </div><p class="partner-note">Widok przykładowej firmy. Ceny, trasa i blokada mają charakter demonstracyjny.</p>
 </div></section></main>
 <footer id="kontakt"><div class="wrap footer"><div><span class="brand">STAL <b>/</b> FORMAT</span><p>Projekt demonstracyjny hurtowni stali</p></div><div><h2>Kontakt i dojazd</h2><p>ul. Podmiejska, Gorzów Wielkopolski</p><p>Dane firmy do potwierdzenia przed uruchomieniem.</p><a href="https://www.google.com/maps/search/?api=1&amp;query=Podmiejska%2C+Gorz%C3%B3w+Wielkopolski" target="_blank" rel="noopener">Otwórz ulicę na mapie</a></div></div></footer>
+<a class="button quote-mobile" href="#wycena" data-quote-link hidden>Lista do wyceny <span data-quote-count>0 pozycji</span></a><span id="quote-feedback" class="sr" role="status"></span>
 <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" id="close" aria-label="Zamknij">×</button></div><div id="dialog-body"></div></dialog>
 <script>const byId = id => document.getElementById(id);
 const lines = byId('lines');
 const status = byId('status');
 const dialog = byId('dialog');
+const counts = document.querySelectorAll('[data-quote-count]');
+const mobileQuote = document.querySelector('.quote-mobile');
+function updateQuoteCount() {
+  const count = lines.rows.length;
+  const few = count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14);
+  const label = count + (count === 1 ? ' pozycja' : few ? ' pozycje' : ' pozycji');
+  counts.forEach(el => {el.textContent = label;});
+  mobileQuote.hidden = count === 0;
+}
 const sample = [
   ['Profil 60 × 40 × 3', '1800 mm', '12'],
   ['Profil 40 × 40 × 2', '2000 mm', '20'],
@@ -189,13 +215,18 @@ function addRow(values = ['', '', '1']) {
   button.className = 'remove';
   button.textContent = '×';
   button.setAttribute('aria-label', 'Usuń pozycję');
-  button.onclick = () => row.remove();
+  button.onclick = () => {
+    row.remove();
+    updateQuoteCount();
+  };
   row.insertCell().append(button);
+  updateQuoteCount();
   return row;
 }
 function replaceRows(rows) {
   lines.replaceChildren();
   rows.forEach(addRow);
+  updateQuoteCount();
 }
 function showDialog(title) {
   byId('dialog-title').textContent = title;
@@ -213,7 +244,7 @@ function parseList(raw) {
     row.length !== 3 || !row[0] || !row[1] || !/^[1-9]\d*$/.test(row[2]))) return null;
   return parsed;
 }
-replaceRows(sample);
+updateQuoteCount();
 byId('close').onclick = () => dialog.close();
 byId('add').onclick = () => addRow().querySelector('input').focus();
 byId('example').onclick = () => {
@@ -364,9 +395,10 @@ function renderProducts() {
   }
 }
 function addCatalogItem(title, size, length) {
-  const row = addRow([title + ' · ' + size, /^\d/.test(length) ? length : 'Do ustalenia', '1']);
-  byId('status').textContent = 'Dodano: ' + title + ' · ' + size + '.';
-  row.querySelector('input').focus();
+  addRow([title + ' · ' + size, /^\d/.test(length) ? length : 'Do ustalenia', '1']);
+  const message = 'Dodano: ' + title + ' · ' + size + '.';
+  status.textContent = message;
+  byId('quote-feedback').textContent = message + ' Lista do wyceny: ' + counts[0].textContent + '.';
 }
 filters.addEventListener('change', renderProducts);
 query.addEventListener('input', renderProducts);
