@@ -484,23 +484,48 @@ function addCatalogItem(title, size, length) {
   status.textContent = message;
   byId('quote-feedback').textContent = message + ' Lista do wyceny: ' + counts[0].textContent + '.';
 }
+function rememberCatalog() {
+  const url = new URL(location.href);
+  url.hash = 'katalog';
+  for (const [key, value] of [['kategoria', filters.value], ['szukaj', query.value.trim()]]) {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  }
+  if (url.href !== location.href) history.pushState(null, '', url);
+}
+function restoreCatalog() {
+  const params = new URLSearchParams(location.search);
+  filters.value = params.get('kategoria') || '';
+  if (filters.selectedIndex < 0) filters.value = '';
+  query.value = params.get('szukaj') || '';
+  byId('hero-query').value = query.value;
+  byId('live-suggestions').replaceChildren();
+  renderProducts();
+}
 byId('catalog-reset').onclick = () => {
   filters.value = '';
   query.value = '';
   byId('hero-query').value = '';
+  rememberCatalog();
   renderProducts();
   query.focus({preventScroll:true});
   byId('katalog').scrollIntoView();
 };
-filters.addEventListener('change', renderProducts);
+filters.addEventListener('change', () => {
+  rememberCatalog();
+  renderProducts();
+});
 query.addEventListener('input', renderProducts);
-renderProducts();
+query.addEventListener('change', rememberCatalog);
+window.addEventListener('popstate', restoreCatalog);
+restoreCatalog();
 
 const money = value => new Intl.NumberFormat('pl-PL', {style:'currency',currency:'PLN'}).format(value);
 document.querySelectorAll('.catalog-cover').forEach(button => {
   button.onclick = () => {
     filters.value = button.dataset.family;
     query.value = '';
+    rememberCatalog();
     filters.focus({preventScroll:true});
     renderProducts();
     filters.scrollIntoView({block:'center'});
@@ -511,6 +536,7 @@ byId('hero-search').onsubmit = event => {
   byId('live-suggestions').replaceChildren();
   filters.value = '';
   query.value = byId('hero-query').value;
+  rememberCatalog();
   renderProducts();
   query.focus({preventScroll:true});
   byId('katalog').scrollIntoView();
