@@ -150,15 +150,21 @@ h3,.catalog-cover strong{font-weight:600}
 .weekly{padding-top:24px}.weekly-card{display:grid;grid-template-columns:58fr 42fr;overflow:hidden;border-radius:10px;background:#f1ebe3;border:1px solid #e6ddd3}
 .weekly-card img{width:100%;height:100%;min-height:290px;object-fit:cover}.weekly-content{min-width:0;padding:clamp(20px,3vw,42px);display:grid;justify-items:start;align-content:center;gap:7px}.weekly-content h2{margin-bottom:0;font-size:clamp(1.75rem,3vw,2.7rem)}.weekly-label{color:#9e350f;font-weight:650}.weekly-price{display:grid;margin:4px 0 7px;line-height:1.13}.weekly-price del{color:#53514d}.weekly-price strong{font-size:clamp(1.9rem,3vw,2.85rem);letter-spacing:-.045em;font-weight:650}.weekly-price small{font-size:.53em;letter-spacing:0;font-weight:550;white-space:nowrap}.weekly-note{font-size:.83rem;color:#53514d}.weekly-summary{margin:8px 0}.weekly-summary strong{display:block}.weekly-form label select{width:100%}
 @media(max-width:720px){.weekly-card{grid-template-columns:1fr}.weekly-card img{height:auto;min-height:0;aspect-ratio:2.1;object-fit:cover}.weekly-content .button{width:100%}}
-.weekly-content .weekly-label{display:inline-block;background:#ff632d;color:#181917;padding:8px 14px;border-radius:4px;font-size:clamp(1.55rem,2.9vw,2.6rem);font-weight:700;line-height:1.08;letter-spacing:-.035em;margin-bottom:5px}.weekly-product{font-size:clamp(1.25rem,2.2vw,2rem);font-weight:600;letter-spacing:-.03em}.weekly-label[id]{scroll-margin-top:100px}</style>
+.weekly-content .weekly-label{display:inline-block;background:#ff632d;color:#181917;padding:8px 14px;border-radius:4px;font-size:clamp(1.55rem,2.9vw,2.6rem);font-weight:700;line-height:1.08;letter-spacing:-.035em;margin-bottom:5px}.weekly-product{font-size:clamp(1.25rem,2.2vw,2rem);font-weight:600;letter-spacing:-.03em}.weekly-label[id]{scroll-margin-top:100px}
+.catalog-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:4;background:var(--paper);padding:8px 0;margin:-8px 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.catalog-home{border:1px solid var(--line);background:#fff;font-size:.92rem;padding:8px 12px;min-height:44px}
+.catalog-home:hover{border-color:var(--ink)}
+@media(min-width:961px){.catalog-nav{top:74px}#katalog .catalog-tools{scroll-margin-top:135px}}
+@media(max-width:480px){.catalog-nav{gap:4px 8px}.catalog-nav .link{font-size:.82rem}}
+</style>
 
 
 
 </head>
 <body>
-<header><div class="wrap bar"><a class="brand" href="#">STAL <b>/</b> FORMAT</a><nav aria-label="Menu główne"><a href="#katalog">Katalog stali</a><a href="#ciecie">Cięcie na wymiar</a><a href="#kontakt">Kontakt i dojazd</a></nav><div class="header-actions"><a class="button quote-header" href="#wycena" data-quote-link>Lista do wyceny <span data-quote-count>0 pozycji</span></a><a class="button orange" id="panel-link" href="#partner">Mój panel</a></div></div></header>
+<header><div class="wrap bar"><a class="brand" href="#start" aria-label="STAL FORMAT – strona główna">STAL <b>/</b> FORMAT</a><nav aria-label="Menu główne"><a href="#katalog">Katalog stali</a><a href="#ciecie">Cięcie na wymiar</a><a href="#kontakt">Kontakt i dojazd</a></nav><div class="header-actions"><a class="button quote-header" href="#wycena" data-quote-link>Lista do wyceny <span data-quote-count>0 pozycji</span></a><a class="button orange" id="panel-link" href="#partner">Mój panel</a></div></div></header>
 <main>
-<section class="hero"><div class="wrap hero-content">
+<section class="hero" id="start"><div class="wrap hero-content">
 <div class="hero-copy"><h1>Stal na Twoje<br>zlecenie</h1>
 <p>Profile, blachy i rury. Na wymiar lub w pełnych długościach.</p>
 <div class="search-wrap"><form class="hero-search" id="hero-search" role="search"><input id="hero-query" type="search" aria-label="Wyszukaj stal lub wymiar" placeholder="Profil 60 × 40 × 3 lub IPE 160" required><button class="button orange">Szukaj</button></form><div id="live-suggestions" aria-label="Podpowiedzi wymiarów"></div></div>
@@ -176,6 +182,7 @@ h3,.catalog-cover strong{font-weight:600}
 <p class="weekly-note">Ceny przykładowe, netto za sztukę.</p>
 </div></div></section>
 <section class="wrap content catalog" id="katalog">
+<nav class="catalog-nav" aria-label="Nawigacja katalogu"><a class="button catalog-home" href="#start">Wróć na stronę główną</a><button type="button" class="link" id="catalog-reset" hidden>Wszystkie produkty</button></nav>
 <h2>Katalog stali</h2>
 <p>Przykładowe wymiary handlowe spotykane w Polsce. Dostępność, gatunek i długość dostawy potwierdza hurtownia. Zdjęcia poglądowe.</p>
 <div class="catalog-featured" aria-label="Najważniejsze kategorie">
@@ -413,7 +420,9 @@ function normalized(value) {
 }
 function renderProducts() {
   const keyword = normalized(query.value.trim().replace(/^profil\s+(?=[0-9])/i, ''));
-  document.querySelector('.catalog-featured').hidden = Boolean(filters.value || query.value.trim());
+  const filtered = Boolean(filters.value || query.value.trim());
+  document.querySelector('.catalog-featured').hidden = filtered;
+  byId('catalog-reset').hidden = !filtered;
   const items = groups.filter(group => (!filters.value || group[0] === filters.value) &&
     normalized([group[0], group[3], ...group[6]].join(' ')).includes(keyword));
   products.replaceChildren();
@@ -475,6 +484,14 @@ function addCatalogItem(title, size, length) {
   status.textContent = message;
   byId('quote-feedback').textContent = message + ' Lista do wyceny: ' + counts[0].textContent + '.';
 }
+byId('catalog-reset').onclick = () => {
+  filters.value = '';
+  query.value = '';
+  byId('hero-query').value = '';
+  renderProducts();
+  query.focus({preventScroll:true});
+  byId('katalog').scrollIntoView();
+};
 filters.addEventListener('change', renderProducts);
 query.addEventListener('input', renderProducts);
 renderProducts();
