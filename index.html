@@ -113,6 +113,17 @@ h3,.catalog-cover strong{font-weight:600}
  .quote-mobile [data-quote-count]{background:#ff632d;color:#151515}
  body:has(.quote-mobile:not([hidden])){padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 }
+
+.contact-launch{position:fixed;right:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:7;gap:8px;background:#15643f;color:#fff;box-shadow:0 6px 22px #0005}
+.contact-launch:hover{background:#104e31}
+.contact-settings{padding-bottom:18px}.contact-settings .link{color:#e4e6e8;text-decoration:underline}
+.contact-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:12px}
+.contact-actions .button{border-color:var(--line);white-space:normal;text-align:center}
+.contact-actions .whatsapp-chat{background:#15643f;color:white}
+.contact-actions :disabled{opacity:.55;cursor:default}
+.contact-form{display:grid;gap:9px;margin-top:12px}.contact-form label{display:grid;gap:4px}.contact-form input,.contact-form textarea{font:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:4px}
+@media(max-width:960px){body:has(.quote-mobile:not([hidden])) .contact-launch{bottom:calc(70px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:420px){.contact-actions{grid-template-columns:1fr}}
 </style>
 
 
@@ -178,8 +189,9 @@ h3,.catalog-cover strong{font-weight:600}
 <article><h3>Najbliższa dostawa</h3><p>Gorzów Wielkopolski i okolice</p><p><strong>Przykład: wtorek, 8:00–13:00</strong></p><p>Dorzucenie do trasy: przykładowo 120 zł netto.</p><button class="button orange" type="button" id="add-route">Sprawdź dostawę zamówienia</button></article>
 </div><p class="partner-note">Widok przykładowej firmy. Ceny, trasa i blokada mają charakter demonstracyjny.</p>
 </div></section></main>
-<footer id="kontakt"><div class="wrap footer"><div><span class="brand">STAL <b>/</b> FORMAT</span><p>Projekt demonstracyjny hurtowni stali</p></div><div><h2>Kontakt i dojazd</h2><p>ul. Podmiejska, Gorzów Wielkopolski</p><p>Dane firmy do potwierdzenia przed uruchomieniem.</p><a href="https://www.google.com/maps/search/?api=1&amp;query=Podmiejska%2C+Gorz%C3%B3w+Wielkopolski" target="_blank" rel="noopener">Otwórz ulicę na mapie</a></div></div></footer>
+<footer id="kontakt"><div class="wrap footer"><div><span class="brand">STAL <b>/</b> FORMAT</span><p>Projekt demonstracyjny hurtowni stali</p></div><div><h2>Kontakt i dojazd</h2><p>ul. Podmiejska, Gorzów Wielkopolski</p><p>Dane firmy do potwierdzenia przed uruchomieniem.</p><a href="https://www.google.com/maps/search/?api=1&amp;query=Podmiejska%2C+Gorz%C3%B3w+Wielkopolski" target="_blank" rel="noopener">Otwórz ulicę na mapie</a></div></div><div class="wrap contact-settings"><button type="button" class="link" id="contact-settings">Ustawienia kontaktu · demo</button></div></footer>
 <a class="button quote-mobile" href="#wycena" data-quote-link hidden>Lista do wyceny <span data-quote-count>0 pozycji</span></a><span id="quote-feedback" class="sr" role="status"></span>
+<button type="button" class="button contact-launch" id="contact-launch" aria-haspopup="dialog"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 11.6a9 9 0 0 1-13.2 8L3 21l1.4-4.6A9 9 0 1 1 21 11.6Z"/><path stroke-linecap="round" d="M8.2 8.3c.4 3.8 3.1 6.5 6.9 7l1.1-1.6-2.1-1.1-1 1a6 6 0 0 1-2.9-2.9l1-1-1.1-2.1Z"/></svg>WhatsApp</button>
 <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" id="close" aria-label="Zamknij">×</button></div><div id="dialog-body"></div></dialog>
 <script>const byId = id => document.getElementById(id);
 const lines = byId('lines');
@@ -541,4 +553,74 @@ function showShortOrder(title, size) {
   body.append(form);
   form.oninput();
 }
+
+const publishedContact = {whatsapp: '', phone: '', greeting: 'Dzień dobry, proszę o informację w sprawie zamówienia stali.'};
+const contactKey = 'stal-format-demo-contact';
+function contactOptions() {
+  try {
+    return {...publishedContact, ...JSON.parse(localStorage.getItem(contactKey) || '{}')};
+  } catch {
+    return publishedContact;
+  }
+}
+function contactNumber(value) {
+  const cleaned = value.trim().replace(/[ ()-]/g, '');
+  return /^\+[1-9]\d{7,14}$/.test(cleaned) ? cleaned : '';
+}
+function makeContactAction(label, href, className) {
+  const action = document.createElement(href ? 'a' : 'button');
+  action.className = 'button ' + className;
+  action.textContent = label;
+  if (href) {
+    action.href = href;
+    if (className === 'whatsapp-chat') {
+      action.target = '_blank';
+      action.rel = 'noopener noreferrer';
+    }
+  } else {
+    action.type = 'button';
+    action.disabled = true;
+  }
+  return action;
+}
+function showContact() {
+  const options = contactOptions();
+  const whatsapp = contactNumber(options.whatsapp);
+  const phone = contactNumber(options.phone || options.whatsapp);
+  const body = showDialog('Kontakt z hurtownią');
+  const note = document.createElement('p');
+  note.textContent = whatsapp || phone ? 'Wybierz, jak chcesz się skontaktować.' : 'Podgląd demonstracyjny. Kanały kontaktu będą dostępne po wpisaniu numeru firmowego.';
+  const actions = document.createElement('div');
+  actions.className = 'contact-actions';
+  const chat = whatsapp ? 'https://wa.me/' + whatsapp.slice(1) + '?text=' + encodeURIComponent(options.greeting) : '';
+  actions.append(makeContactAction('Napisz na WhatsApp', chat, 'whatsapp-chat'), makeContactAction('Zadzwoń', phone ? 'tel:' + phone : '', 'contact-call'));
+  body.append(note, actions);
+}
+function showContactSettings() {
+  const options = contactOptions();
+  const body = showDialog('Ustawienia kontaktu');
+  const form = document.createElement('form');
+  form.className = 'contact-form';
+  form.innerHTML = '<p>Ustawienia testowe zapisują się w tej przeglądarce. Numer publiczny podłączymy po potwierdzeniu danych hurtowni.</p><label>Numer WhatsApp Business<input name="whatsapp" type="tel" placeholder="+48 000 000 000"></label><label>Telefon do połączeń (opcjonalnie)<input name="phone" type="tel" placeholder="Domyślnie numer WhatsApp"></label><label>Tekst do otwarcia rozmowy<textarea name="greeting" rows="2" maxlength="240"></textarea></label><p class="contact-status" role="status"></p><button class="button orange" type="submit">Zapisz w tej przeglądarce</button>';
+  for (const field of ['whatsapp', 'phone', 'greeting']) form.elements[field].value = options[field];
+  form.onsubmit = event => {
+    event.preventDefault();
+    const whatsapp = contactNumber(form.elements.whatsapp.value);
+    const phone = contactNumber(form.elements.phone.value);
+    const message = form.querySelector('.contact-status');
+    if ((form.elements.whatsapp.value.trim() && !whatsapp) || (form.elements.phone.value.trim() && !phone)) {
+      message.textContent = 'Wpisz numer z prefiksem kraju, np. +48, albo zostaw pole puste.';
+      return;
+    }
+    try {
+      localStorage.setItem(contactKey, JSON.stringify({whatsapp, phone, greeting: form.elements.greeting.value.trim()}));
+      showContact();
+    } catch {
+      message.textContent = 'Przeglądarka zablokowała zapis ustawień.';
+    }
+  };
+  body.append(form);
+}
+byId('contact-launch').onclick = showContact;
+byId('contact-settings').onclick = showContactSettings;
 </script></body></html>
